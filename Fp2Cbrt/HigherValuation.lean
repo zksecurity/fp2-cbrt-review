@@ -16,11 +16,14 @@ local notation "ι" => algebraMap K E
 
 /-- Section 6.3's field parameters. Only `v`, `μ` and the torus generator `g` are data. -/
 structure SylowParams (K : Type*) [Field K] [Fintype K] (c : K) where
+  /-- The 3-adic valuation of `q + 1`. -/
   v : ℕ
+  /-- The cofactor of `q + 1` prime to 3. -/
   μ : ℕ
   hv : 2 ≤ v
   size_eq : Fintype.card K + 1 = 3 ^ v * μ
   coprime : Nat.Coprime 3 μ
+  /-- A norm-one element of order exactly `3 ^ v`: the generator Algorithm 2 searches in. -/
   g : QuadraticAlgebra K (-c) 0
   norm_one : g.norm = 1
   order_eq : orderOf g = 3 ^ v
@@ -29,7 +32,7 @@ structure SylowParams (K : Type*) [Field K] [Fintype K] (c : K) where
 theorem sylowParams_exist [Fact (¬ IsSquare (-c))] {v μ : ℕ} (hv : 2 ≤ v)
     (hsize : q + 1 = 3 ^ v * μ) (hcop : Nat.Coprime 3 μ) :
     ∃ p : SylowParams K c, p.v = v ∧ p.μ = μ := by
-  obtain ⟨g, hn, hg⟩ := sylowGenerator_exists (c := c) hv hsize
+  obtain ⟨g, hn, hg⟩ := sylowGenerator_exists (c := c) hsize
   exact ⟨⟨v, μ, hv, hsize, hcop, g, hn, hg⟩, rfl, rfl⟩
 
 variable [DecidableEq K] [Fact (¬ IsSquare (-c))]
@@ -72,7 +75,7 @@ theorem sylowCbrt_spec (p : SylowParams K c) : RootSpec (sylowCbrt p) := by
     let γ := α ^ cofactorExponent p.μ
     let η := γ ^ 3 / α
     have hα : α ≠ 0 := div_ne_zero hx (star_ne_zero.mpr hx)
-    have hη : η ^ (3 ^ (p.v - 1)) = 1 := sylowResidual_pow_one p.hv p.size_eq p.coprime hx hc
+    have hη : η ^ (3 ^ (p.v - 1)) = 1 := sylowResidual_pow_one p.size_eq p.coprime hx hc
     have hγ : γ ^ 3 = α * η := by dsimp only [η]; field_simp
     obtain ⟨y, hy, hy3⟩ := sylowCorrect_complete (by have := p.hv; omega) p.order_eq hη hγ
     have hq : q % 3 = 2 := by

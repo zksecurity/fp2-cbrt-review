@@ -17,7 +17,8 @@ theorem exists_primitive_ninth_root (K : Type*) [Field K] [Fintype K]
   refine ⟨↑(g ^ d), IsPrimitiveRoot.coe_units_iff.mpr ?_⟩
   exact IsPrimitiveRoot.pow hpos (IsPrimitiveRoot.orderOf g) ((hg.trans hd).trans (Nat.mul_comm 9 d))
 
-/-- With the paper's convention `ω = ζ⁶`, the two cube corrections are `ω²` and `ω`. -/
+/-- With the paper's convention that the primitive cube root of unity is `ζ⁶` (the paper's `ω`, not
+`QuadraticAlgebra.omega`), the two cube corrections are `(ζ⁶)²` and `ζ⁶`. -/
 theorem ninth_root_convention {K : Type*} [CommMonoid K] {ζ : K} (hζ : IsPrimitiveRoot ζ 9) :
     IsPrimitiveRoot (ζ ^ 6) 3 ∧ ζ ^ 3 = (ζ ^ 6) ^ 2 ∧ (ζ ^ 2) ^ 3 = ζ ^ 6 := by
   have h3 : IsPrimitiveRoot (ζ ^ 3) 3 := IsPrimitiveRoot.pow (by decide) hζ rfl

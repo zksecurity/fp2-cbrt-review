@@ -30,7 +30,7 @@ variable {K : Type*} [Field K] [Fintype K] {c : K} [Fact (¬ IsSquare (-c))]
 local notation "E" => QuadraticAlgebra K (-c) 0
 
 /-- A generator of the required order exists among the norm-one field elements. -/
-theorem sylowGenerator_exists {v μ : ℕ} (_hv : 2 ≤ v)
+theorem sylowGenerator_exists {v μ : ℕ}
     (hq : Fintype.card K + 1 = 3 ^ v * μ) :
     ∃ g : E, g.norm = 1 ∧ orderOf g = 3 ^ v := by
   classical
@@ -51,7 +51,7 @@ theorem sylowGenerator_exists {v μ : ℕ} (_hv : 2 ≤ v)
     hq, ← hu, pow_mul, pow_orderOf_eq_one, one_pow, map_one]
 
 /-- Cubeness removes one factor of three from the period of the residual. -/
-theorem sylowResidual_pow_one {v μ : ℕ} (hv : 2 ≤ v)
+theorem sylowResidual_pow_one {v μ : ℕ}
     (hq : Fintype.card K + 1 = 3 ^ v * μ) (hcop : Nat.Coprime 3 μ)
     {x : E} (hx : x ≠ 0) (hc : IsCube x) :
     let α := x / star x
@@ -60,6 +60,8 @@ theorem sylowResidual_pow_one {v μ : ℕ} (hv : 2 ≤ v)
   change ((α ^ cofactorExponent μ) ^ 3 / α) ^ (3 ^ (v - 1)) = 1
   have ha : α ≠ 0 := div_ne_zero hx (star_ne_zero.mpr hx)
   have hp : α ^ (μ * 3 ^ (v - 1)) = 1 := by
+    rcases Nat.eq_zero_or_pos v with rfl | hv
+    · simpa [α, hq] using torusProjection_pow_card hx
     obtain ⟨y, rfl⟩ := hc
     have hy : y ≠ 0 := by rintro rfl; simp at hx
     dsimp only [α]
