@@ -1,5 +1,4 @@
 import CostModel.Run
-import CostModel.Bls377Chain
 
 /-!
 # BLS12-377: the paper's worked example (ePrint 2026/392, p. 14)
@@ -13,24 +12,17 @@ namespace CostModel
 
 open Fp2Cbrt
 
-/-- The BLS12-377 base-field prime (`q[base10]` in `fp/pp377/element.go`). -/
-def bls377P : ℕ :=
-  258664426012969094010652733694893533536393512754914660539884262666720468348340822774968888139573360124440321458177
-
 theorem bls377P_mod_nine : bls377P % 9 = 7 := by decide +kernel
 
 /-- The Go chain computes `w ^ ((p − 7)/9)`. -/
-theorem bls377Chain_exponent : bls377Chain.exponent = (bls377P - 7) / 9 := by decide +kernel
+theorem bls377Chain_exponent : bls377Chain.exponent = (bls377P - 7) / 9 := by
+  rw [bls377Chain_exponent_recipe]; decide +kernel
 
 /-- `S_h = 368`. -/
 theorem bls377Chain_sqrs : bls377Chain.sqrs = 368 := by decide +kernel
 
 /-- `M_h = 75`. -/
 theorem bls377Chain_muls : bls377Chain.muls = 75 := by decide +kernel
-
-/-- The chain exponent is the recipe's `h = ⌊p/9⌋`, as Theorem 1 requires. -/
-theorem bls377Chain_exponent_recipe : bls377Chain.exponent = recipeH bls377P := by
-  rw [bls377Chain_exponent]; decide +kernel
 
 theorem bls377_extractM : extractM bls377P = 2 := by decide +kernel
 theorem bls377_extractS : extractS bls377P = 4 := by decide +kernel
@@ -55,8 +47,9 @@ both coordinates nonzero, the counted Algorithm 1 (`algorithm1Run`) with the Go 
 Primality of `p` is not proved; if `p` were not prime the statement would be vacuous. -/
 theorem bls377_cost (hK : Fintype.card K = bls377P) (params : PaperParams K)
     (x : QuadraticAlgebra K (-c) 0) (hre : x.re ≠ 0) (him : x.im ≠ 0) :
-    (algorithm1Run bls377Chain params x).cost = ⟨477, 754, 4, 759, 1, 1⟩ ∧
-      (algorithm1Run bls377Chain params x).cost.weight = 5426 / 5 := by
+    (algorithm1Run (defaultChain (Fintype.card K)) params x).cost = ⟨477, 754, 4, 759, 1, 1⟩ ∧
+      (algorithm1Run (defaultChain (Fintype.card K)) params x).cost.weight = 5426 / 5 := by
+  rw [hK, defaultChain_bls377]
   have hcost : (algorithm1Run bls377Chain params x).cost = ⟨477, 754, 4, 759, 1, 1⟩ := by
     cases params with
     | adjusted h ζ hζ =>

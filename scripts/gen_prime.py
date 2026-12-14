@@ -37,7 +37,7 @@ binary = go == "ip765"
 if binary:
     sh, mh = h.bit_length() - 1, bin(h).count("1") - 1
 else:
-    chain_src = open(f"CostModel/Chains/{lean}.lean").read()
+    chain_src = open(f"Fp2Cbrt/Cost/Chains/{lean}.lean").read()
     sh = len(re.findall(r"\.sqr ", chain_src))
     mh = len(re.findall(r"\.mul ", chain_src))
 eps = 1 if adjusted else 0
@@ -57,7 +57,7 @@ mod_thm = f"{P} % {d} = {r}"
 o = []
 w = o.append
 w(f"import CostModel.Run\nimport CostModel.GoLadderLimbs\n")
-w(f"import Fp2Cbrt.Cost.BinaryChain\n" if binary else f"import CostModel.Chains.{lean}\n")
+
 w(f"""
 /-!
 # `{go}`: {cls}
@@ -78,11 +78,16 @@ The chain `{C}` is the translation of the Go addition chain `{helper}`
 (`fp/{go}/element_exp.go`) by `scripts/translate_chain.py`.
 """)
 w("-/\n\nnamespace CostModel\n\nopen Fp2Cbrt\n\n")
-w(f"""/-- The `{go}` base-field prime (`q[base10]` in `fp/{go}/element.go`). -/
+if binary:
+    w(f"""/-- The `{go}` base-field prime (`q[base10]` in `fp/{go}/element.go`). -/
 def {P} : ℕ :=
   {p}
 
-theorem {P}_mod : {mod_thm} := by decide +kernel
+""")
+else:
+    # The dispatcher owns the five fixed-chain field sizes.
+    w(f"example : {P} =\n    {p} := by decide +kernel\n\n")
+w(f"""theorem {P}_mod : {mod_thm} := by decide +kernel
 """)
 closed = {"ip381": "2 ^ 372 * 437 - 1", "ip575": "2 ^ 567 * 139 - 1", "ip765": "2 ^ 756 * 257 - 1"}
 if go in closed:
@@ -102,6 +107,12 @@ theorem {n}GoHelper_eq : {n}GoHelper = ({P} - {r}) / {d} := by decide +kernel
 
 /-- The Go helper `{helper}`: `Exp(x, cbrtHelperQMinus4Div9)`, as a chain. -/
 def {C} : Chain := binaryChain {n}GoHelper
+
+/-- The binary fallback selects exactly the ip765 Go helper. -/
+@[simp] theorem defaultChain_ip765 : defaultChain ip765P = ip765Chain := by
+  have he : recipeH ip765P = ip765GoHelper := by decide +kernel
+  have hf : defaultChain ip765P = powChain (recipeH ip765P) := rfl
+  rw [hf, he, powChain, ite_eq_right (by decide +kernel), ip765Chain]
 
 theorem {n}GoHelper_log : Nat.log 2 {n}GoHelper = {sh} :=
   (Nat.log_eq_iff (Or.inl (by decide))).2 ⟨by decide +kernel, by decide +kernel⟩
@@ -124,7 +135,8 @@ theorem {C}_muls : {C}.muls = {mh} := by
 else:
     w(f"""
 /-- The Go chain computes `w ^ (({P} − {r})/{d})`. -/
-theorem {C}_exponent : {C}.exponent = ({P} - {r}) / {d} := by decide +kernel
+theorem {C}_exponent : {C}.exponent = ({P} - {r}) / {d} := by
+  rw [{C}_exponent_recipe]; decide +kernel
 
 /-- `S_h = {sh}`. -/
 theorem {C}_sqrs : {C}.sqrs = {sh} := by decide +kernel
@@ -132,11 +144,13 @@ theorem {C}_sqrs : {C}.sqrs = {sh} := by decide +kernel
 /-- `M_h = {mh}`. -/
 theorem {C}_muls : {C}.muls = {mh} := by decide +kernel
 """)
-w(f"""
+if binary:
+    w(f"""
 /-- The chain exponent is the recipe's `h`, as Theorem 1 requires. -/
 theorem {C}_exponent_recipe : {C}.exponent = recipeH {P} := by
   rw [{C}_exponent]; decide +kernel
-
+""")
+w(f"""
 theorem {n}_extractM : extractM {P} = {mx} := by decide +kernel
 theorem {n}_extractS : extractS {P} = {sx} := by decide +kernel
 theorem {n}_epsilon : epsilon {P} = {eps} := by decide +kernel
@@ -184,8 +198,9 @@ nonzero, the counted Algorithm 1 (`algorithm1Run`) with the Go helper costs
 Primality of `p` is not proved; if `p` were not prime the statement would be vacuous. -/
 theorem {n}_cost (hK : Fintype.card K = {P}) (params : PaperParams K)
     (x : QuadraticAlgebra K (-c) 0) (hre : x.re ≠ 0) (him : x.im ≠ 0) :
-    (algorithm1Run {C} params x).cost = ⟨{M}, {S}, 4, {A}, 1, 1⟩ ∧
-      (algorithm1Run {C} params x).cost.weight = {W_lean} := by
+    (algorithm1Run (defaultChain (Fintype.card K)) params x).cost = ⟨{M}, {S}, 4, {A}, 1, 1⟩ ∧
+      (algorithm1Run (defaultChain (Fintype.card K)) params x).cost.weight = {W_lean} := by
+  rw [hK, defaultChain_{n}]
   have hcost : (algorithm1Run {C} params x).cost = ⟨{M}, {S}, 4, {A}, 1, 1⟩ := by
     cases params with
     | adjusted h ζ hζ =>
@@ -209,8 +224,9 @@ Primality of `p` is not proved; if `p` were not prime the statement would be vac
 theorem {n}_cost_cube (hK : Fintype.card K = {P}) (params : PaperParams K)
     (x : QuadraticAlgebra K (-c) 0) (hre : x.re ≠ 0) (him : x.im ≠ 0) (hx : IsCube x) :
     ∃ Cm : ℕ, (Cm = 0 ∨ Cm = 2 ∨ Cm = 3) ∧
-      (algorithm1Run {C} params x).cost = ⟨{M}, {S}, 4 + Cm, {A}, 1, 1⟩ ∧
-      (algorithm1Run {C} params x).cost.weight = {W_lean} := by
+      (algorithm1Run (defaultChain (Fintype.card K)) params x).cost = ⟨{M}, {S}, 4 + Cm, {A}, 1, 1⟩ ∧
+      (algorithm1Run (defaultChain (Fintype.card K)) params x).cost.weight = {W_lean} := by
+  rw [hK, defaultChain_{n}]
   cases params with
   | direct h =>
     have := {P}_mod
@@ -229,7 +245,8 @@ theorem {n}_cost_cube (hK : Fintype.card K = {P}) (params : PaperParams K)
 `W = {float(W)}`. -/
 theorem {n}_weight_le (hK : Fintype.card K = {P}) (params : PaperParams K)
     (x : QuadraticAlgebra K (-c) 0) (hre : x.re ≠ 0) (him : x.im ≠ 0) :
-    (algorithm1Run {C} params x).cost.weight ≤ {W_lean} := by
+    (algorithm1Run (defaultChain (Fintype.card K)) params x).cost.weight ≤ {W_lean} := by
+  rw [hK, defaultChain_{n}]
   have h := algorithm1Run_weight_le params {C} x hre him
   rw [hK, {n}_extractM, {n}_extractS, {n}_ladderL, {n}_epsilon, {C}_muls,
     {C}_sqrs] at h

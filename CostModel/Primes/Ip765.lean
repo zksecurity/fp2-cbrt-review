@@ -1,6 +1,5 @@
 import CostModel.Run
 import CostModel.GoLadderLimbs
-import Fp2Cbrt.Cost.BinaryChain
 
 /-!
 # `ip765`: q ≡ 4 (mod 9), direct
@@ -35,6 +34,12 @@ theorem ip765GoHelper_eq : ip765GoHelper = (ip765P - 4) / 9 := by decide +kernel
 
 /-- The Go helper `ExpByCbrtHelperQMinus4Div9`: `Exp(x, cbrtHelperQMinus4Div9)`, as a chain. -/
 def ip765Chain : Chain := binaryChain ip765GoHelper
+
+/-- The binary fallback selects exactly the ip765 Go helper. -/
+@[simp] theorem defaultChain_ip765 : defaultChain ip765P = ip765Chain := by
+  have he : recipeH ip765P = ip765GoHelper := by decide +kernel
+  have hf : defaultChain ip765P = powChain (recipeH ip765P) := rfl
+  rw [hf, he, powChain, ite_eq_right (by decide +kernel), ip765Chain]
 
 theorem ip765GoHelper_log : Nat.log 2 ip765GoHelper = 760 :=
   (Nat.log_eq_iff (Or.inl (by decide))).2 ⟨by decide +kernel, by decide +kernel⟩
@@ -105,8 +110,9 @@ nonzero, the counted Algorithm 1 (`algorithm1Run`) with the Go helper costs
 Primality of `p` is not proved; if `p` were not prime the statement would be vacuous. -/
 theorem ip765_cost (hK : Fintype.card K = ip765P) (params : PaperParams K)
     (x : QuadraticAlgebra K (-c) 0) (hre : x.re ≠ 0) (him : x.im ≠ 0) :
-    (algorithm1Run ip765Chain params x).cost = ⟨1169, 1532, 4, 1533, 1, 1⟩ ∧
-      (algorithm1Run ip765Chain params x).cost.weight = 11998 / 5 := by
+    (algorithm1Run (defaultChain (Fintype.card K)) params x).cost = ⟨1169, 1532, 4, 1533, 1, 1⟩ ∧
+      (algorithm1Run (defaultChain (Fintype.card K)) params x).cost.weight = 11998 / 5 := by
+  rw [hK, defaultChain_ip765]
   have hcost : (algorithm1Run ip765Chain params x).cost = ⟨1169, 1532, 4, 1533, 1, 1⟩ := by
     cases params with
     | adjusted h ζ hζ =>

@@ -1,6 +1,5 @@
 import CostModel.Run
 import CostModel.GoLadderLimbs
-import CostModel.Chains.Pp254
 
 /-!
 # `pp254`: q ≡ 19 (mod 27), adjusted
@@ -17,24 +16,20 @@ namespace CostModel
 
 open Fp2Cbrt
 
-/-- The `pp254` base-field prime (`q[base10]` in `fp/pp254/element.go`). -/
-def pp254P : ℕ :=
-  21888242871839275222246405745257275088696311157297823662689037894645226208583
+example : pp254P =
+    21888242871839275222246405745257275088696311157297823662689037894645226208583 := by decide +kernel
 
 theorem pp254P_mod : pp254P % 27 = 19 := by decide +kernel
 
 /-- The Go chain computes `w ^ ((pp254P − 19)/27)`. -/
-theorem pp254Chain_exponent : pp254Chain.exponent = (pp254P - 19) / 27 := by decide +kernel
+theorem pp254Chain_exponent : pp254Chain.exponent = (pp254P - 19) / 27 := by
+  rw [pp254Chain_exponent_recipe]; decide +kernel
 
 /-- `S_h = 243`. -/
 theorem pp254Chain_sqrs : pp254Chain.sqrs = 243 := by decide +kernel
 
 /-- `M_h = 58`. -/
 theorem pp254Chain_muls : pp254Chain.muls = 58 := by decide +kernel
-
-/-- The chain exponent is the recipe's `h`, as Theorem 1 requires. -/
-theorem pp254Chain_exponent_recipe : pp254Chain.exponent = recipeH pp254P := by
-  rw [pp254Chain_exponent]; decide +kernel
 
 theorem pp254_extractM : extractM pp254P = 3 := by decide +kernel
 theorem pp254_extractS : extractS pp254P = 7 := by decide +kernel
@@ -83,8 +78,9 @@ Primality of `p` is not proved; if `p` were not prime the statement would be vac
 theorem pp254_cost_cube (hK : Fintype.card K = pp254P) (params : PaperParams K)
     (x : QuadraticAlgebra K (-c) 0) (hre : x.re ≠ 0) (him : x.im ≠ 0) (hx : IsCube x) :
     ∃ Cm : ℕ, (Cm = 0 ∨ Cm = 2 ∨ Cm = 3) ∧
-      (algorithm1Run pp254Chain params x).cost = ⟨339, 510, 4 + Cm, 513, 1, 1⟩ ∧
-      (algorithm1Run pp254Chain params x).cost.weight = 752 := by
+      (algorithm1Run (defaultChain (Fintype.card K)) params x).cost = ⟨339, 510, 4 + Cm, 513, 1, 1⟩ ∧
+      (algorithm1Run (defaultChain (Fintype.card K)) params x).cost.weight = 752 := by
+  rw [hK, defaultChain_pp254]
   cases params with
   | direct h =>
     have := pp254P_mod
@@ -103,7 +99,8 @@ theorem pp254_cost_cube (hK : Fintype.card K = pp254P) (params : PaperParams K)
 `W = 752.0`. -/
 theorem pp254_weight_le (hK : Fintype.card K = pp254P) (params : PaperParams K)
     (x : QuadraticAlgebra K (-c) 0) (hre : x.re ≠ 0) (him : x.im ≠ 0) :
-    (algorithm1Run pp254Chain params x).cost.weight ≤ 752 := by
+    (algorithm1Run (defaultChain (Fintype.card K)) params x).cost.weight ≤ 752 := by
+  rw [hK, defaultChain_pp254]
   have h := algorithm1Run_weight_le params pp254Chain x hre him
   rw [hK, pp254_extractM, pp254_extractS, pp254_ladderL, pp254_epsilon, pp254Chain_muls,
     pp254Chain_sqrs] at h

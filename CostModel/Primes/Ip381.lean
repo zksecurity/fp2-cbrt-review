@@ -1,6 +1,5 @@
 import CostModel.Run
 import CostModel.GoLadderLimbs
-import CostModel.Chains.Ip381
 
 /-!
 # `ip381`: q ≡ 4 (mod 9), direct
@@ -17,26 +16,22 @@ namespace CostModel
 
 open Fp2Cbrt
 
-/-- The `ip381` base-field prime (`q[base10]` in `fp/ip381/element.go`). -/
-def ip381P : ℕ :=
-  4203778493121188333927231573184267390825157729783544969212256889076020608921943612594734949556813509529418074161151
+example : ip381P =
+    4203778493121188333927231573184267390825157729783544969212256889076020608921943612594734949556813509529418074161151 := by decide +kernel
 
 theorem ip381P_mod : ip381P % 9 = 4 := by decide +kernel
 
 theorem ip381P_eq : ip381P = 2 ^ 372 * 437 - 1 := by decide +kernel
 
 /-- The Go chain computes `w ^ ((ip381P − 4)/9)`. -/
-theorem ip381Chain_exponent : ip381Chain.exponent = (ip381P - 4) / 9 := by decide +kernel
+theorem ip381Chain_exponent : ip381Chain.exponent = (ip381P - 4) / 9 := by
+  rw [ip381Chain_exponent_recipe]; decide +kernel
 
 /-- `S_h = 369`. -/
 theorem ip381Chain_sqrs : ip381Chain.sqrs = 369 := by decide +kernel
 
 /-- `M_h = 37`. -/
 theorem ip381Chain_muls : ip381Chain.muls = 37 := by decide +kernel
-
-/-- The chain exponent is the recipe's `h`, as Theorem 1 requires. -/
-theorem ip381Chain_exponent_recipe : ip381Chain.exponent = recipeH ip381P := by
-  rw [ip381Chain_exponent]; decide +kernel
 
 theorem ip381_extractM : extractM ip381P = 2 := by decide +kernel
 theorem ip381_extractS : extractS ip381P = 3 := by decide +kernel
@@ -83,8 +78,9 @@ nonzero, the counted Algorithm 1 (`algorithm1Run`) with the Go helper costs
 Primality of `p` is not proved; if `p` were not prime the statement would be vacuous. -/
 theorem ip381_cost (hK : Fintype.card K = ip381P) (params : PaperParams K)
     (x : QuadraticAlgebra K (-c) 0) (hre : x.re ≠ 0) (him : x.im ≠ 0) :
-    (algorithm1Run ip381Chain params x).cost = ⟨443, 758, 4, 767, 1, 1⟩ ∧
-      (algorithm1Run ip381Chain params x).cost.weight = 5272 / 5 := by
+    (algorithm1Run (defaultChain (Fintype.card K)) params x).cost = ⟨443, 758, 4, 767, 1, 1⟩ ∧
+      (algorithm1Run (defaultChain (Fintype.card K)) params x).cost.weight = 5272 / 5 := by
+  rw [hK, defaultChain_ip381]
   have hcost : (algorithm1Run ip381Chain params x).cost = ⟨443, 758, 4, 767, 1, 1⟩ := by
     cases params with
     | adjusted h ζ hζ =>

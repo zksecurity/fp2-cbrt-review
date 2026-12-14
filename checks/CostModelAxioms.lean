@@ -129,3 +129,9 @@ example : CostModel.binaryChain 13 = [.sqr 0, .mul 1 0, .sqr 2, .sqr 3, .mul 4 0
 #print axioms CostModel.algorithm1Run_weight_le
 #print axioms CostModel.algorithm1Run_weight_direct
 #print axioms CostModel.algorithm1Run_weight_adjusted_cube
+
+-- Default selection and the binary fallback, including the zero-exponent case.
+#print axioms CostModel.defaultChain_exponent
+#print axioms CostModel.defaultChain_ip765
+example : defaultChain 7 = [.sqr 1] := by decide +kernel
+example : defaultChain 31 = binaryChain 3 := by decide +kernel

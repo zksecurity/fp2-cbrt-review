@@ -8,15 +8,24 @@ against the verified algorithm `Fp2Cbrt.algorithm1`.
 
     algorithm1Run chain params x := algorithm1G (fieldOps K c params.zeta) (Fintype.card K) chain params.profile x
     algorithm1With chain params x := (algorithm1Run chain params x).val
-    algorithm1 params x := algorithm1With (powChain (recipeH (Fintype.card K))) params x
+    algorithm1 params x := algorithm1With (defaultChain (Fintype.card K)) params x
 
 `algorithm1With_eq_direct` proves `algorithm1With chain params x = algorithm1Direct params x` for every
 chain whose exponent is the recipe's `h`, where `algorithm1Direct` (`Fp2Cbrt/PaperDirect.lean`) is the
 same algorithm written with plain field operations; `algorithm1With_spec` and `algorithm1_spec` follow
-from `algorithm1Direct_spec`. `powChain h` is `binaryChain h`, or `[.sqr 1]` (which returns `1`) when
+from `algorithm1Direct_spec`.
+
+`defaultChain q` selects the fixed Go chain for pp254, pp377, pp381, ip381 and ip575 by
+matching the full field size. All other sizes use `powChain (recipeH q)`, including ip765,
+where `defaultChain_ip765` proves the fallback is exactly the Go helper. The per-prime cost
+theorems below use the default chain. `defaultChain_exponent` proves the required exponent
+for every field size. Chain selection uses only natural-number comparisons, which the paper
+does not count as field operations.
+
+`powChain h` is `binaryChain h`, or `[.sqr 1]` (which returns `1`) when
 `h = 0` (fields of size 4, 7, 19). The part of the model that `algorithm1` needs (counting monad,
 chains, recipe, counted and generic programs, bridge, values) is in `Fp2Cbrt/Cost/` (namespace
-`CostModel`); the cost theorems and the Go-specific files are in `CostModel/`, which imports `Fp2Cbrt`.
+`CostModel`); the cost theorems and the Go ladder proofs are in `CostModel/`, which imports `Fp2Cbrt`.
 
 ## What is proved
 
@@ -27,7 +36,7 @@ operation sequences of the Go reference implementation. The addition chain for `
 
 | Theorem | Statement |
 |---|---|
-| `algorithm1With_spec`, `algorithm1_spec` (`Fp2Cbrt/PaperAlgorithm.lean`) | For every chain computing `w^h` for the recipe's `h`, `algorithm1With chain params` is sound and complete (`RootSpec`); `algorithm1` is the case `powChain h`. |
+| `algorithm1With_spec`, `algorithm1_spec` (`Fp2Cbrt/PaperAlgorithm.lean`) | For every chain computing `w^h` for the recipe's `h`, `algorithm1With chain params` is sound and complete (`RootSpec`); `algorithm1` is the case `defaultChain q`. |
 | `algorithm1Run_cost_direct`, `…_cost_adjusted_cube`, `…_weight_le`, `…_weight_direct`, `…_weight_adjusted_cube` (`CostModel/Run.lean`) | The `algorithm1Counted_cost_*` and `_weight_*` theorems below, stated for `(algorithm1Run chain params x).cost` (`algorithm1Run_eq_counted`). |
 | `algorithm1Counted_value` | For every chain computing `w^h` for the right `h`, the counted algorithm returns exactly `algorithm1 params x`, for every `x` (axes and zero included). |
 | `algorithm1Counted_cost_direct` | q ≡ 4, 7 (mod 9), both coordinates nonzero: cost = ⟨M_h+M_x+L+25, S_h+S_x+L+7, 4, 2L+9, 1, 1⟩, the Table 2 total. |
@@ -70,7 +79,7 @@ New theorems:
 |---|---|
 | `binaryChain_exponent/_sqrs/_muls` (`Fp2Cbrt/Cost/BinaryChain.lean`) | `binaryChain h` is gnark's left-to-right square-and-multiply `Exp` loop as a `Chain`. For every h ≥ 1 it computes `x^h`, with `Nat.log 2 h` squarings and `bitCount h − 1` multiplications. |
 | `lucasGoK_limbs_eq_lucasK` (`CostModel/GoLadderLimbs.lean`) | If the limbs encode an odd `e`, `lb + 1 = ⌊log₂ e⌋` and Go's limb bit read agrees with `e.testBit` at positions `0…lb`, then `lucasV2` is the model's ladder at `e`. (`bls377_lucasGo` is the special case, proved separately before.) |
-| `<p>Chain_exponent/_sqrs/_muls`, `<p>Chain_exponent_recipe` | The Go helper computes `w^((p−r)/d)` (= the recipe's `h`) with the counts in the table. pp254, pp381, ip381, ip575: translated chains (`CostModel/Chains/`), kernel computation. ip765: `binaryChain` applied to the constant hard-coded in `fp/ip765/element_exp.go` (`ip765GoHelper_eq`: it is `(p−4)/9`), via the general lemmas. |
+| `<p>Chain_exponent/_sqrs/_muls`, `<p>Chain_exponent_recipe` | The Go helper computes `w^((p−r)/d)` (= the recipe's `h`) with the counts in the table. pp254, pp381, ip381, ip575: translated chains (`Fp2Cbrt/Cost/Chains/`), kernel computation. ip765: `binaryChain` applied to the constant hard-coded in `fp/ip765/element_exp.go` (`ip765GoHelper_eq`: it is `(p−4)/9`), via the general lemmas. |
 | `<p>_ladderL`, `<p>LucasLimbs_value`, `<p>_goBit`, `<p>_lucasGo` | `L` as in the table; the Go limbs encode `(p+2)/3`; Go's `lucasV2` with the hard-coded limbs and loop bound is the model's ladder. |
 | `<p>_value` | On a field of size p, `algorithm1With` with the Go helper returns `algorithm1`. |
 | `ip381_cost`, `ip575_cost`, `ip765_cost` | `algorithm1Run` with the Go helper. Direct profiles: exact cost ⟨M, S, 4, A, 1, 1⟩ and weight W of the table, for any field of that size, any params, any x with both coordinates nonzero. |
@@ -78,7 +87,7 @@ New theorems:
 | `pp254_weight_le`, `pp381_weight_le` | `algorithm1Run` with the Go helper. Every main-path input (cube or not, any params): weight ≤ W. |
 | `ip381P_eq`, `ip575P_eq`, `ip765P_eq` | The Go primes are 2^372·437 − 1, 2^567·139 − 1, 2^756·257 − 1. |
 
-The files in `CostModel/Chains/` are generated by `scripts/translate_chain.py <element_exp.go> <Func>
+The files in `Fp2Cbrt/Cost/Chains/` are generated by `scripts/translate_chain.py <element_exp.go> <Func>
 <LeanName> <out> <r> <d>` (which also checks in Python that the exponent is (q − r)/d); the files in
 `CostModel/Primes/` by `scripts/gen_prime.py <fp2-cbrt root> <go name> <LeanName> <out>` (run from the
 repository root). The numbers the generator writes are all re-proved in Lean, so a wrong one fails the build.

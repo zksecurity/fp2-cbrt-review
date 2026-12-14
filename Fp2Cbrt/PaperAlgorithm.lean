@@ -1,7 +1,7 @@
 module
 
 public import Fp2Cbrt.Cost.Bridge
-public import Fp2Cbrt.Cost.BinaryChain
+public import Fp2Cbrt.Cost.DefaultChain
 public import Fp2Cbrt.Cost.Values
 
 /-!
@@ -39,10 +39,10 @@ ninth root of unity of `params`. Its `.val` is the result, its `.cost` the opera
 
 /-- Algorithm 1: the actual table-based axis and fused roots, the paper's exponent,
 the binary adjacent-trace ladder, inversion-free recovery, and final verification.
-No cube-root routine is supplied by the caller. `w ^ h` is computed by square-and-multiply
-(`powChain`); every chain computing `w ^ h` gives the same result (`algorithm1With_eq_direct`). -/
+No cube-root routine is supplied by the caller. `defaultChain` selects the Go helper for known
+field sizes and uses square-and-multiply elsewhere. Every valid chain gives the same result. -/
 @[expose] def algorithm1 (params : PaperParams K) (x : E) : Option E :=
-  algorithm1With (powChain (recipeH q)) params x
+  algorithm1With (defaultChain q) params x
 
 variable [Fact (¬ IsSquare (-c))]
 
@@ -57,7 +57,7 @@ theorem algorithm1With_eq_direct (chain : Chain) (hc : chain.exponent = recipeH 
 /-- `algorithm1` is `algorithm1Direct`. -/
 theorem algorithm1_eq_direct (params : PaperParams K) (x : E) :
     algorithm1 params x = algorithm1Direct params x :=
-  algorithm1With_eq_direct _ (powChain_exponent _) params x
+  algorithm1With_eq_direct _ (defaultChain_exponent _) params x
 
 /-- Soundness and completeness of Algorithm 1 with any chain computing `w ^ h`. -/
 theorem algorithm1With_spec (chain : Chain) (hc : chain.exponent = recipeH q)
@@ -70,6 +70,6 @@ theorem algorithm1With_spec (chain : Chain) (hc : chain.exponent = recipeH q)
 /-- Soundness and completeness on every input for every paper profile, including
 both ninth-root adjustments. The only precomputed value in a high profile is `ζ`. -/
 theorem algorithm1_spec (params : PaperParams K) : RootSpec (algorithm1 (c := c) params) :=
-  algorithm1With_spec _ (powChain_exponent _) params
+  algorithm1With_spec _ (defaultChain_exponent _) params
 
 end Fp2Cbrt

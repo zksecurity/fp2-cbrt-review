@@ -1,6 +1,5 @@
 import CostModel.Run
 import CostModel.GoLadderLimbs
-import CostModel.Chains.Pp381
 
 /-!
 # `pp381`: q ≡ 10 (mod 27), adjusted
@@ -17,24 +16,20 @@ namespace CostModel
 
 open Fp2Cbrt
 
-/-- The `pp381` base-field prime (`q[base10]` in `fp/pp381/element.go`). -/
-def pp381P : ℕ :=
-  4002409555221667393417789825735904156556882819939007885332058136124031650490837864442687629129015664037894272559787
+example : pp381P =
+    4002409555221667393417789825735904156556882819939007885332058136124031650490837864442687629129015664037894272559787 := by decide +kernel
 
 theorem pp381P_mod : pp381P % 27 = 10 := by decide +kernel
 
 /-- The Go chain computes `w ^ ((pp381P − 10)/27)`. -/
-theorem pp381Chain_exponent : pp381Chain.exponent = (pp381P - 10) / 27 := by decide +kernel
+theorem pp381Chain_exponent : pp381Chain.exponent = (pp381P - 10) / 27 := by
+  rw [pp381Chain_exponent_recipe]; decide +kernel
 
 /-- `S_h = 371`. -/
 theorem pp381Chain_sqrs : pp381Chain.sqrs = 371 := by decide +kernel
 
 /-- `M_h = 78`. -/
 theorem pp381Chain_muls : pp381Chain.muls = 78 := by decide +kernel
-
-/-- The chain exponent is the recipe's `h`, as Theorem 1 requires. -/
-theorem pp381Chain_exponent_recipe : pp381Chain.exponent = recipeH pp381P := by
-  rw [pp381Chain_exponent]; decide +kernel
 
 theorem pp381_extractM : extractM pp381P = 3 := by decide +kernel
 theorem pp381_extractS : extractS pp381P = 6 := by decide +kernel
@@ -83,8 +78,9 @@ Primality of `p` is not proved; if `p` were not prime the statement would be vac
 theorem pp381_cost_cube (hK : Fintype.card K = pp381P) (params : PaperParams K)
     (x : QuadraticAlgebra K (-c) 0) (hre : x.re ≠ 0) (him : x.im ≠ 0) (hx : IsCube x) :
     ∃ Cm : ℕ, (Cm = 0 ∨ Cm = 2 ∨ Cm = 3) ∧
-      (algorithm1Run pp381Chain params x).cost = ⟨486, 764, 4 + Cm, 767, 1, 1⟩ ∧
-      (algorithm1Run pp381Chain params x).cost.weight = 5511 / 5 := by
+      (algorithm1Run (defaultChain (Fintype.card K)) params x).cost = ⟨486, 764, 4 + Cm, 767, 1, 1⟩ ∧
+      (algorithm1Run (defaultChain (Fintype.card K)) params x).cost.weight = 5511 / 5 := by
+  rw [hK, defaultChain_pp381]
   cases params with
   | direct h =>
     have := pp381P_mod
@@ -103,7 +99,8 @@ theorem pp381_cost_cube (hK : Fintype.card K = pp381P) (params : PaperParams K)
 `W = 1102.2`. -/
 theorem pp381_weight_le (hK : Fintype.card K = pp381P) (params : PaperParams K)
     (x : QuadraticAlgebra K (-c) 0) (hre : x.re ≠ 0) (him : x.im ≠ 0) :
-    (algorithm1Run pp381Chain params x).cost.weight ≤ 5511 / 5 := by
+    (algorithm1Run (defaultChain (Fintype.card K)) params x).cost.weight ≤ 5511 / 5 := by
+  rw [hK, defaultChain_pp381]
   have h := algorithm1Run_weight_le params pp381Chain x hre him
   rw [hK, pp381_extractM, pp381_extractS, pp381_ladderL, pp381_epsilon, pp381Chain_muls,
     pp381Chain_sqrs] at h

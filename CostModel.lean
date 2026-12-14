@@ -3,14 +3,9 @@ import CostModel.Basic
 import CostModel.Phases
 import CostModel.Theorems
 import CostModel.Run
-import CostModel.Bls377Chain
 import CostModel.Bls377
 import CostModel.GoLadder
 import CostModel.GoLadderLimbs
-import CostModel.Chains.Pp254
-import CostModel.Chains.Pp381
-import CostModel.Chains.Ip381
-import CostModel.Chains.Ip575
 import CostModel.Primes.Pp254
 import CostModel.Primes.Pp381
 import CostModel.Primes.Ip381

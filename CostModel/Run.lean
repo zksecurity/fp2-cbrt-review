@@ -3,7 +3,7 @@ import CostModel.Theorems
 /-!
 # The headline theorems for `Fp2Cbrt.algorithm1Run`
 
-`Fp2Cbrt.algorithm1 params x` is by definition `(algorithm1Run (powChain h) params x).val`, the
+`Fp2Cbrt.algorithm1 params x` is by definition `(algorithm1Run (defaultChain q) params x).val`, the
 value of the counted program. Here the value and cost theorems are stated for `algorithm1Run`
 with an arbitrary chain; `algorithm1Run_eq_counted` (the bridge of `Fp2Cbrt/Cost/Bridge.lean`)
 reduces them to the theorems about `algorithm1Counted` in `CostModel/Theorems.lean`.

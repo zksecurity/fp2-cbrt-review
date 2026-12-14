@@ -86,7 +86,9 @@ theorem bls377G_cost (hK : q = bls377P) (ζ : K) (x : E) (hre : x.re ≠ 0) (him
       algorithm1Counted (.direct h) bls377Chain x := by
     rw [algorithm1Counted_eq_G' (.direct h) ζ trivial, hK]; rfl
   rw [e, ← algorithm1Run_eq_counted]
-  exact ⟨(bls377_cost hK (.direct h) x hre him).1, (bls377_cost hK (.direct h) x hre him).2,
+  have cost := bls377_cost hK (.direct h) x hre him
+  rw [hK, defaultChain_bls377] at cost
+  exact ⟨cost.1, cost.2,
     bls377_value hK (.direct h) x⟩
 
 end CostModel

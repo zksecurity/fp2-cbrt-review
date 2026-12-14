@@ -25,7 +25,7 @@ Since `e.BitLen() - 1 = ⌊log₂ h⌋`, the loop runs over the bits `⌊log₂ 
 For every `h ≥ 1` it computes `x^h` with `⌊log₂ h⌋` squarings and (number of 1 bits of h) − 1
 multiplications (`binaryChain_exponent`, `binaryChain_sqrs`, `binaryChain_muls`).
 
-`powChain h` is the chain `Fp2Cbrt.algorithm1` uses: `binaryChain h`, except for `h = 0`.
+`powChain h` is the fallback for `Fp2Cbrt.algorithm1`: `binaryChain h`, except for `h = 0`.
 -/
 
 @[expose] public section
@@ -148,7 +148,7 @@ theorem binaryChain_muls (h : ℕ) (hh : 1 ≤ h) : (binaryChain h).muls = bitCo
   rw [binaryChain, binaryLoop_muls, bitCount, onesBelow, testBit_log_two h (by omega)]
   simp
 
-/-- The chain `algorithm1` uses for `w^h`: `binaryChain h` for `h ≥ 1`. For `h = 0` (fields of
+/-- The fallback chain `algorithm1` uses for `w^h`: `binaryChain h` for `h ≥ 1`. For `h = 0` (fields of
 size 4, 7 or 19) `binaryChain 0` is the empty chain, which computes `w¹`, so the one-step chain
 `[.sqr 1]` is used instead: it squares the out-of-range register `1`, read as `1`. -/
 def powChain (h : ℕ) : Chain := if h = 0 then [.sqr 1] else binaryChain h
