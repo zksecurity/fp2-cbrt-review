@@ -1,111 +1,75 @@
 module
 
-public import Fp2Cbrt.Fast
-public import Fp2Cbrt.NinthRoot
-public import Fp2Cbrt.PaperBase
+public import Fp2Cbrt.Cost.Bridge
+public import Fp2Cbrt.Cost.BinaryChain
+public import Fp2Cbrt.Cost.Values
+
+/-!
+# Algorithm 1
+
+`algorithm1` is defined as the value of the counted program `algorithm1Run`: the generic
+Algorithm 1 `algorithm1G` (`Fp2Cbrt/Cost/Generic.lean`) run on the real field with every
+operation counted (`fieldOps`), with an addition chain for `w ^ h` as data. The operation counts
+of `algorithm1Run` are proved in `CostModel/`. `algorithm1With_eq_direct` proves the value equal to
+`algorithm1Direct` (`Fp2Cbrt/PaperDirect.lean`, the same algorithm with plain field operations)
+for every chain computing `w ^ h`, and `algorithm1_spec` follows from `algorithm1Direct_spec`.
+-/
 
 public section
 
 namespace Fp2Cbrt
 
-variable {K : Type*} [Field K] [Fintype K] {c : K}
+open CostModel
+
+variable {K : Type*} [Field K] [Fintype K] {c : K} [DecidableEq K]
 
 local notation "E" => QuadraticAlgebra K (-c) 0
 local notation "q" => Fintype.card K
-local notation "ι" => algebraMap K E
-local notation "u" => (QuadraticAlgebra.omega : E)
 
-/-- All and only the four table classes admit certified Algorithm 1 parameters.
-The primitive root can be supplied once per field, not once per input. -/
-theorem paperParams_nonempty_iff : Nonempty (PaperParams K) ↔
-    q % 9 = 4 ∨ q % 9 = 7 ∨ q % 27 = 10 ∨ q % 27 = 19 := by
-  constructor
-  · rintro ⟨params⟩
-    cases params with
-    | direct h => tauto
-    | adjusted h _ _ => tauto
-  · intro h
-    by_cases hd : q % 9 = 4 ∨ q % 9 = 7
-    · exact ⟨.direct hd⟩
-    · obtain ⟨ζ, hζ⟩ := exists_primitive_ninth_root K (by omega)
-      exact ⟨.adjusted (by tauto) ζ hζ⟩
+/-- The counted Algorithm 1: `algorithm1G` on the field `K` and `E = K[u]/(u² + c)` with the
+counted operations (`fieldOps`), the size `q`, the given chain for `w ^ h`, and the profile and
+ninth root of unity of `params`. Its `.val` is the result, its `.cost` the operations performed. -/
+@[expose] def algorithm1Run (chain : Chain) (params : PaperParams K) (x : E) :
+    Counted (Option E) :=
+  algorithm1G (fieldOps K c params.zeta) q chain params.profile x
 
-variable [DecidableEq K] [Fact (¬ IsSquare (-c))]
-
-/-- Step 5, including the two scalar-multiplication branches in the adjusted profiles. -/
-@[expose] def paperVerify (params : PaperParams K) (x z : E) : Option E :=
-  match params with
-  | .direct _ => checkCube x z
-  | .adjusted _ ζ _ => verifyAndAdjustScalar ζ x z
-
-private theorem paperVerify_sound (params : PaperParams K) {x z y : E}
-    (h : paperVerify params x z = some y) : y ^ 3 = x := by
-  cases params with
-  | direct _ => exact checkCube_sound h
-  | adjusted _ ζ _ =>
-    rw [paperVerify, verifyAndAdjustScalar_eq] at h
-    exact verifyAndAdjust_sound h
-
-private theorem paperVerify_exact (params : PaperParams K) {x z : E} (h : z ^ 3 = x) :
-    paperVerify params x z = some z := by
-  cases params with
-  | direct _ => simp [paperVerify, checkCube, h]
-  | adjusted _ ζ _ => rw [paperVerify, verifyAndAdjustScalar_eq]; exact verifyAndAdjust_exact h
+/-- Algorithm 1 with a given addition chain for `w ^ h`: the result of `algorithm1Run`. -/
+@[expose] def algorithm1With (chain : Chain) (params : PaperParams K) (x : E) : Option E :=
+  (algorithm1Run chain params x).val
 
 /-- Algorithm 1: the actual table-based axis and fused roots, the paper's exponent,
 the binary adjacent-trace ladder, inversion-free recovery, and final verification.
-No cube-root routine is supplied by the caller. -/
+No cube-root routine is supplied by the caller. `w ^ h` is computed by square-and-multiply
+(`powChain`); every chain computing `w ^ h` gives the same result (`algorithm1With_eq_direct`). -/
 @[expose] def algorithm1 (params : PaperParams K) (x : E) : Option E :=
-  if x.im = 0 then (paperBaseRoot params x.re).map ι
-  else if x.re = 0 then (paperBaseRoot params (x.im / (-c))).bind fun a =>
-    checkCube x (⟨0, a⟩ : E)
-  else
-    let n := x.norm
-    let U := adjacentU x n
-    (paperFused params U n).bind fun (m, ni, ui) =>
-      paperVerify params x (fastRecover x ((q + 2) / 3) n m ni ui)
+  algorithm1With (powChain (recipeH q)) params x
+
+variable [Fact (¬ IsSquare (-c))]
+
+/-- With any chain computing `w ^ h` for the recipe's `h`, the counted program returns what
+`algorithm1Direct` returns, on every input. -/
+theorem algorithm1With_eq_direct (chain : Chain) (hc : chain.exponent = recipeH q)
+    (params : PaperParams K) (x : E) :
+    algorithm1With chain params x = algorithm1Direct params x := by
+  rw [algorithm1With, algorithm1Run, ← algorithm1Counted_eq_G]
+  exact algorithm1Counted_value_direct params chain hc x
+
+/-- `algorithm1` is `algorithm1Direct`. -/
+theorem algorithm1_eq_direct (params : PaperParams K) (x : E) :
+    algorithm1 params x = algorithm1Direct params x :=
+  algorithm1With_eq_direct _ (powChain_exponent _) params x
+
+/-- Soundness and completeness of Algorithm 1 with any chain computing `w ^ h`. -/
+theorem algorithm1With_spec (chain : Chain) (hc : chain.exponent = recipeH q)
+    (params : PaperParams K) : RootSpec (algorithm1With (c := c) chain params) := by
+  have h : algorithm1With (c := c) chain params = algorithm1Direct params :=
+    funext (algorithm1With_eq_direct chain hc params)
+  rw [h]
+  exact algorithm1Direct_spec params
 
 /-- Soundness and completeness on every input for every paper profile, including
 both ninth-root adjustments. The only precomputed value in a high profile is `ζ`. -/
-theorem algorithm1_spec (params : PaperParams K) : RootSpec (algorithm1 (c := c) params) := by
-  have hb := paperBaseRoot_spec params
-  constructor
-  · intro x z h
-    by_cases hi : x.im = 0
-    · have he : ι x.re = x := by ext <;> simp [hi]
-      simp only [algorithm1, ite_eq_left hi, Option.map_eq_some_iff] at h
-      obtain ⟨r, hr, rfl⟩ := h
-      rw [← map_pow, hb.sound hr, he]
-    by_cases hr : x.re = 0
-    · simp only [algorithm1, ite_eq_right hi, ite_eq_left hr, Option.bind_eq_some_iff] at h
-      obtain ⟨_, _, hy⟩ := h
-      exact checkCube_sound hy
-    · simp only [algorithm1, ite_eq_right hi, ite_eq_right hr, Option.bind_eq_some_iff] at h
-      obtain ⟨⟨m, ni, ui⟩, _, hy⟩ := h
-      exact paperVerify_sound params hy
-  · intro x hc
-    by_cases hi : x.im = 0
-    · have he : ι x.re = x := by ext <;> simp [hi]
-      obtain ⟨r, hr⟩ := hb.complete ((isCube_embed_iff (c := c) x.re).mp (he ▸ hc))
-      exact ⟨ι r, by simp [algorithm1, hi, hr]⟩
-    by_cases hr : x.re = 0
-    · obtain ⟨r, h⟩ := hb.complete ((imaginary_axis_iff x hr).mp hc)
-      have he : (⟨0, r⟩ : E) = ι r * u := by ext <;> simp [QuadraticAlgebra.omega]
-      have hz : (⟨0, r⟩ : E) ^ 3 = x := by
-        rw [he, mul_pow, ← map_pow, hb.sound h, ← imaginary_factor x hr]
-      exact ⟨⟨0, r⟩, by simp [algorithm1, hi, hr, h, checkCube, hz]⟩
-    have hx : x ≠ 0 := fun h => hr (h ▸ rfl)
-    have hn := QuadraticAlgebra.norm_eq_zero_iff_eq_zero.not.mpr hx
-    have ht := two_ne_zero_of_nonsquare (c := c)
-    obtain ⟨m, hm, hm3⟩ := paperFused_complete params (adjacentU_ne_zero x ht hr hi) hn
-      (((quadratic_cube_iff hx).mp hc).1)
-    have hq := paperParams_nonempty_iff.mp (show Nonempty (PaperParams K) from ⟨params⟩)
-    have hγ : ((x / star x) ^ ((q + 2) / 3)) ^ 3 = x / star x := by
-      rw [← pow_mul, show (q + 2) / 3 * 3 = (q + 1) + 1 by omega, pow_succ,
-        torusProjection_pow_card hx, one_mul]
-    have hz := fastRecover_cube x _ ht hr hi hm3 hγ
-    refine ⟨fastRecover x ((q + 2) / 3) x.norm m x.norm⁻¹ (adjacentU x x.norm)⁻¹, ?_⟩
-    simp only [algorithm1, ite_eq_right hi, ite_eq_right hr, hm]
-    exact paperVerify_exact params hz
+theorem algorithm1_spec (params : PaperParams K) : RootSpec (algorithm1 (c := c) params) :=
+  algorithm1With_spec _ (powChain_exponent _) params
 
 end Fp2Cbrt
