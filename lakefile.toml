@@ -1,6 +1,6 @@
 name = "fp2-cbrt-lean"
 version = "0.1.0"
-defaultTargets = ["Fp2Cbrt"]
+defaultTargets = ["Fp2Cbrt", "Examples", "CostModel"]
 
 [leanOptions]
 warningAsError = true
@@ -12,3 +12,15 @@ rev = "v4.36.0"
 
 [[lean_lib]]
 name = "Fp2Cbrt"
+
+# The concrete checks in examples/ (exhaustive comparisons at small fields), built by default so
+# that `lake build` fails if one of them stops holding.
+[[lean_lib]]
+name = "Examples"
+srcDir = "examples"
+roots = ["Algorithm1", "Classes", "F49", "Sylow"]
+
+# Operation counts for Algorithm 1 (paper §4, Table 2) and all six primes of the Go
+# implementation; see CostModel/README.md. Imports Fp2Cbrt; Fp2Cbrt does not import it.
+[[lean_lib]]
+name = "CostModel"

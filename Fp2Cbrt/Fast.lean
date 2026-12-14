@@ -33,6 +33,9 @@ theorem powerBaseRoot_spec (hq : ¬ 9 ∣ q - 1) (ht : ¬ 9 ∣ q + 1) :
     · have he := baseCandidate_cube (K := K) (by omega) hn
       exact ⟨_, by rw [powerBaseRoot, ite_eq_right h, checkCube, ite_eq_left he]⟩
 
+/-- Section 3.4's inversion-free recovery `x · γ̄ · m² n⁻¹`, where `γ = fastGamma x e n ni ui`
+and `ni`, `ui` are the inverses of `n` and of the adjacent factor `U`. With `n = N(x)` and
+`m³ = n`, the factor `m² n⁻¹` is `m⁻¹` and the result is a cube root of `x` (`fastRecover_cube`). -/
 @[expose] def fastRecover (x : E) (e : ℕ) (n m ni ui : K) : E :=
   x * star (fastGamma x e n ni ui) * ι (m ^ 2 * ni)
 
